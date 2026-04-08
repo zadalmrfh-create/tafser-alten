@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ar" dir="rtl" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&amp;family=Noto+Kufi+Arabic:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Noto Kufi Arabic', sans-serif; margin: 0; }
+    .amiri { font-family: 'Amiri', serif; }
+    .card-flip { perspective: 1200px; }
+    .card-inner {
+      transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+      transform-style: preserve-3d;
+      position: relative;
+    }
+    .card-inner.flipped { transform: rotateY(180deg); }
+    .card-face {
+      backface-visibility: hidden;
+      position: absolute;
+      inset: 0;
+      border-radius: 1rem;
+      overflow-y: auto;
+    }
+    .card-back { transform: rotateY(180deg); }
+    .progress-dot { transition: all 0.3s; }
+    .progress-dot.active { transform: scale(1.3); }
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .slide-in { animation: slideIn 0.4s ease-out; }
+    .scrollbar-thin::-webkit-scrollbar { width: 4px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.3); border-radius: 2px; }
+  </style>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            deep: '#0a1628',
+            surface: '#131f38',
+            gold: '#d4a853',
+            accent: '#3b82f6',
+            light: '#e8edf5'
+          }
+        }
+      }
+    }
+  </script>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full bg-deep text-light overflow-hidden">
+  <div id="app" class="h-full w-full flex flex-col overflow-hidden">
+   <header class="px-4 pt-4 pb-2 text-center flex-shrink-0">
+    <h1 id="mainTitle" class="amiri text-2xl md:text-3xl font-bold text-gold">بطاقات سورة التين</h1>
+   </header>
+   <main class="flex-1 flex flex-col items-center justify-center px-4 py-2 min-h-0">
+    <div class="card-flip w-full max-w-2xl" style="height: 60%;">
+     <div id="cardInner" class="card-inner w-full h-full cursor-pointer" onclick="flipCard()">
+      <div id="cardFront" class="card-face bg-surface border border-gold/20 flex flex-col items-start justify-start p-6 md:p-8 text-right scrollbar-thin overflow-y-auto">
+       <span class="text-gold/60 text-xs mb-4 block w-full text-center" id="cardLabel">اضغط للإجابة</span>
+       <p id="questionText" class="amiri text-base md:text-lg leading-relaxed text-light w-full"></p>
+      </div>
+      <div id="cardBack" class="card-back card-face bg-gradient-to-br from-surface to-deep border border-gold/30 p-5 md:p-8 scrollbar-thin">
+       <span class="text-gold/60 text-xs block text-center mb-3">الإجابة</span>
+       <div id="answerText" class="amiri text-base md:text-lg leading-loose text-light/90"></div>
+      </div>
+     </div>
+    </div>
+    <div class="flex items-center gap-4 mt-4 flex-shrink-0">
+     <button onclick="prevCard()" class="w-10 h-10 rounded-full bg-surface border border-gold/20 flex items-center justify-center text-gold hover:bg-gold/10 transition"> <i data-lucide="chevron-right" style="width:20px;height:20px"></i> </button> <span id="counter" class="text-gold/70 text-sm font-mono min-w-[60px] text-center"></span> <button onclick="nextCard()" class="w-10 h-10 rounded-full bg-surface border border-gold/20 flex items-center justify-center text-gold hover:bg-gold/10 transition"> <i data-lucide="chevron-left" style="width:20px;height:20px"></i> </button>
+    </div>
+    <div id="progressDots" class="flex gap-1.5 mt-3 flex-wrap justify-center max-w-md"></div>
+   </main>
+  </div>
+  <script>
+const allCards = [
+    {q:'س1: ما المراد بالتين والزيتون؟ وما وجه الإقسام بهما؟ وما الطور؟ وما سِينِينَ؟ وكيف تُعرب؟',a:`<b>التين والزيتون:</b> <span style="color: #90EE90;"><b>شجرتا مثمرتان</b></span> معروفتان.<br><br><b>وجه الإقسام:</b> لأنهما <span style="color: #90EE90;"><b>دليلا على عظمة الله وقدرته</b></span> في الخلق والإتقان.<br><br><b>الطور:</b> <span style="color: #90EE90;"><b>جبل الطور بسيناء</b></span> (حيث كلّم الله موسى عليه السلام).<br><br><b>سِينِينَ:</b> <span style="color: #90EE90;"><b>اسم للطور</b></span> (يُقال: جبل سيناء أو سينين).<br><br><b>الإعراب:</b> الواو عاطفة، <b>التين منصوب على القَسَم</b>.`},
+    
+    {q:'س2: ما المراد بالبَلَدِ؟ وما المراد مِن كونه أمينًا؟ وما جواب القَسَم؟',a:`<b>البلد:</b> <span style="color: #90EE90;"><b>مكة المكرمة</b></span>.<br><br><b>الأمين:</b> <span style="color: #90EE90;"><b>الآمن من الخوف والعذاب</b></span> (البلد المحرّم الآمن).<br><br><b>جواب القَسَم:</b> ﴿<span style="color: #90EE90;"><b>لَقَدْ خَلَقْنَا الْإِنْسَانَ فِي أَحْسَنِ تَقْوِيمٍ</b></span>﴾ (متضمنة واو القَسَم).`},
+    
+    {q:'س3: ما نوع الاستثناء في ﴿إِلَّا الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ﴾؟ وما المعنى؟ وللمَن الخطاب في ﴿فَمَا يُكَذِّبُكَ بَعْدُ﴾؟',a:`<b>نوع الاستثناء:</b> <span style="color: #90EE90;"><b>استثناء منقطع</b></span> (الآمنون ليسوا من الهابطين).<br><br><b>المعنى:</b> <span style="color: #90EE90;"><b>لكن الذين آمنوا وعملوا الصالحات لهم أجر دائم</b></span> (غير مقطوع ولا ممنوع).<br><br><b>الخطاب:</b> <span style="color: #90EE90;"><b>للنبي ﷺ</b></span> والمعنى: <b>ما يكذبك بعد كل هذه الأدلة بالدين والجزاء</b>.`},
+    
+    {q:'س4: وضّح السّرّ البلاغي في: ﴿وَالتِّينِ وَالزَّيْتُونِ﴾',a:`<b>السر البلاغي:</b> <b>العطف</b> بين شجرتي الثمر <span style="color: #90EE90;"><b>دلالة على الامتنان والنعم المتعددة</b></span>، و<b>اختيار هاتين الشجرتين لشرفهما</b> في الآيات القرآنية.`},
+    
+    {q:'س5: وضّح السّرّ البلاغي في: ﴿فَمَا يُكَذِّبُكَ بَعْدُ بِالدِّينِ﴾',a:`<b>السر البلاغي:</b> <b>استفهام توبيخي</b> <span style="color: #90EE90;"><b>بصيغة النفي (ما)</b></span> للدلالة على <b>استحالة التكذيب</b> بعد هذه الأدلة الواضحة، و<span style="color: #FFB6C1;"><b>توبيخ الكافرين</b></span>.`},
+    
+    {q:'س6: أقسم الله بالتين والزيتون لأنهما .................... المثمرة، وعن ابن عباس: هو .................... هذا و .................... هذا',a:`<b>الإجابة:</b> أقسم الله بالتين والزيتون لأنهما <span style="color: #90EE90;"><b>شجرتا</b></span> المثمرة، وعن ابن عباس رضي الله عنهما: هو <span style="color: #90EE90;"><b>التين والزيتون من بلاد الشام</b></span> هذا و<span style="color: #90EE90;"><b>طور سينين</b></span> هذا.`},
+    
+    {q:'س7: ﴿وَهَذَا الْبَلَدِ﴾ يعني .................... ﴿الْأَمِينِ﴾ أي .................... أو .....................',a:`<b>الإجابة:</b> ﴿وَهَذَا الْبَلَدِ﴾ يعني <span style="color: #90EE90;"><b>مكة المكرمة</b></span> ﴿الْأَمِينِ﴾ أي <span style="color: #90EE90;"><b>الآمن من الخوف</b></span> أو <span style="color: #90EE90;"><b>الحرام الذي لا يُؤذى فيه أحد</b></span>.`},
+    
+    {q:'س8: معنى ﴿فِي أَحْسَنِ تَقْوِيمٍ﴾ في أحسن .................... لشكله و .................... وتسوية .....................',a:`<b>الإجابة:</b> معنى ﴿فِي أَحْسَنِ تَقْوِيمٍ﴾ في أحسن <span style="color: #90EE90;"><b>صورة وخلقة</b></span> لشكله و<span style="color: #90EE90;"><b>هيئة</b></span> وتسوية <span style="color: #90EE90;"><b>أعضائه</b></span>.`},
+    
+    {q:'س9: في ﴿أَلَيْسَ اللَّهُ بِأَحْكَمِ الْحَاكِمِينَ﴾ .................... للكفار وأنه يحكم .................... بما هم أهله',a:`<b>الإجابة:</b> في ﴿أَلَيْسَ اللَّهُ بِأَحْكَمِ الْحَاكِمِينَ﴾ <span style="color: #90EE90;"><b>تعريض وتوبيخ</b></span> للكفار وأنه يحكم <span style="color: #90EE90;"><b>بالحكمة والعدل</b></span> بما هم أهله.`},
+    
+    {q:'س10: الاستفهام في ﴿أَلَيْسَ اللَّهُ بِأَحْكَمِ الْحَاكِمِينَ﴾ استفهام ....................',a:`<b>الإجابة:</b> الاستفهام استفهام <span style="color: #90EE90;"><b>توبيخي تقريري</b></span> (يقرر كمال حكمة الله وينكر على المكذبين).`},
+    
+    {q:'س11: استخرج من السورة: قَسَمًا وجوابه',a:`<b>القَسَم:</b> ﴿<span style="color: #90EE90;"><b>وَالتِّينِ وَالزَّيْتُونِ * وَطُورِ سِينِينَ * وَهَذَا الْبَلَدِ الْأَمِينِ</b></span>﴾<br><br><b>الجواب:</b> ﴿<span style="color: #90EE90;"><b>لَقَدْ خَلَقْنَا الْإِنْسَانَ فِي أَحْسَنِ تَقْوِيمٍ</b></span>﴾.`},
+    
+    {q:'س12: استخرج من السورة: مضافًا ومضافًا إليه',a:`<b>أمثلة المضاف والمضاف إليه:</b><br><br>• ﴿<span style="color: #90EE90;"><b>طُورِ سِينِينَ</b></span>﴾ (طور مضاف، سينين مضاف إليه)<br><br>• ﴿<span style="color: #90EE90;"><b>الْبَلَدِ الْأَمِينِ</b></span>﴾ (بلد - أمين صفة)<br><br>• ﴿<span style="color: #90EE90;"><b>أَحْسَنِ تَقْوِيمٍ</b></span>﴾ (أحسن مضاف، تقويم مضاف إليه).`},
+    
+    {q:'س13: استخرج من السورة: حرف عطف للترتيب مع التراخي',a:`<b>حرف العطف:</b> <span style="color: #90EE90;"><b>ثمّ</b></span><br><br><b>في الآية:</b> ﴿ثُمَّ رَدَدْنَاهُ أَسْفَلَ سَافِلِينَ﴾<br><br><b>معناه:</b> <b>بعد تمام الخلق وتكوينه في أحسن تقويم، ثم رددناه إلى أسفل سافلين</b> (مع تراخي زمني).`},
+    
+    {q:'س14: استخرج من السورة: استثناءً وبين نوعه',a:`<b>الاستثناء:</b> ﴿<span style="color: #90EE90;"><b>إِلَّا الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ</b></span>﴾<br><br><b>نوعه:</b> <span style="color: #90EE90;"><b>استثناء منقطع</b></span> (لأن المؤمنين لم يكونوا من الهابطين إلى أسفل سافلين).`},
+    
+    {q:'س15: بطاقة تعريفية عن سورة التين: (الاسم - الآيات - النزول - المحور)',a:`<b>اسم السورة:</b> سورة التين<br><br><b>عدد الآيات:</b> 8 آيات<br><br><b>زمن النزول:</b> <span style="color: #90EE90;"><b>مكية</b></span><br><br><b>محورها:</b> <span style="color: #90EE90;"><b>الإقسام على تكريم الإنسان وتفضيله</b></span>، و<b>التحذير من سوء العمل والكفر</b>.`},
+    
+    {q:'س16: ما معنى ﴿وَهَذَا الْبَلَدِ﴾',a:`<b>المعنى:</b> <span style="color: #90EE90;"><b>مكة المكرمة</b></span> (البلد الحرام الذي أقسم الله به).<br><br><b>المراد:</b> <b>هذا البلد الآمن المحرم الذي تسكنه</b>.`},
+    
+    {q:'س17: ما معنى ﴿الْأَمِينِ﴾',a:`<b>المعنى:</b> <span style="color: #90EE90;"><b>الآمن من الخوف والعذاب</b></span>.<br><br><b>شرح:</b> <b>البلد الذي يأمن فيه السكان، ولا يُخاف فيه من العدو والظلم</b> (تحريم القتال فيه).`},
+    
+    {q:'س18: ما معنى ﴿فِي أَحْسَنِ تَقْوِيمٍ﴾',a:`<b>المعنى:</b> <span style="color: #90EE90;"><b>في أحسن صورة وخلقة</b></span>.<br><br><b>الشرح:</b> <b>خلقنا الإنسان في أكمل هيئة وأجمل صورة</b> - <b>معتدل الخلقة، سوي الأعضاء</b>.`},
+    
+    {q:'س19: ما معنى ﴿ثُمَّ رَدَدْنَاهُ﴾',a:`<b>المعنى:</b> <span style="color: #90EE90;"><b>ثم أنزلناه وأرجعناه</b></span>.<br><br><b>المقصود:</b> <b>بعد خلقه في أحسن تقويم، رددناه (أي من يعمل السيئات)</b> إلى أسفل مستوى من الخسّة والذلة.`},
+    
+    {q:'س20: ما معنى ﴿أَسْفَلَ سَافِلِينَ﴾',a:`<b>المعنى:</b> <span style="color: #90EE90;"><b>أخفض وأذل درجة</b></span>.<br><br><b>المقصود:</b> <b>أسفل درجات الذل والخسّة والعذاب</b> (للذين كفروا وعملوا الشرّ).`},
+    
+    {q:'س21: اذكر ما يُستفاد من السورة - الفائدة الأولى',a:`<b>١. عظمة الله في خلقه:</b> <span style="color: #90EE90;"><b>تنويع المخلوقات وإتقانها</b></span> دليل على قدرة الله.<br><br><b>٢. تكريم الإنسان:</b> <span style="color: #90EE90;"><b>الإنسان مخلوق في أحسن تقويم</b></span> (تفضيل الإنسان على غيره).`},
+    
+    {q:'س22: اذكر ما يُستفاد من السورة - الفائدة الثانية',a:`<b>٣. الجزاء على الأعمال:</b> <span style="color: #90EE90;"><b>المؤمن العامل للصالحات له أجر دائم</b></span>، والكافر <b>يُرد إلى أسفل سافلين</b>.<br><br><b>٤. حكمة الله:</b> <span style="color: #90EE90;"><b>الله أحكم الحاكمين</b></span> يحكم بالعدل بين عباده.`},
+    
+    {q:'س23: اذكر ما يُستفاد من السورة - الفائدة الثالثة',a:`<b>٥. التحذير من الكفر:</b> <span style="color: #90EE90;"><b>من يكفر بعد هذه الأدلة الواضحة يستحق أسوأ مصير</b></span>.<br><br><b>٦. أهمية الإيمان والعمل:</b> <span style="color: #90EE90;"><b>النجاة مرهونة بالإيمان الصحيح والعمل الصالح</b></span>.`}
+];
+
+const defaultConfig = {main_title:'بطاقات سورة التين',background_color:'#0a1628',surface_color:'#131f38',text_color:'#e8edf5',gold_color:'#d4a853',accent_color:'#3b82f6',font_family:'Noto Kufi Arabic',font_size:16};
+
+let currentIndex = 0;
+let isFlipped = false;
+
+function renderCard(){const card=allCards[currentIndex];const inner=document.getElementById('cardInner');inner.classList.remove('flipped');isFlipped=false;document.getElementById('questionText').textContent=card.q;document.getElementById('answerText').innerHTML=card.a;document.getElementById('counter').textContent=`${currentIndex+1} / ${allCards.length}`;const dots=document.getElementById('progressDots');dots.innerHTML='';allCards.forEach((_, i)=>{const d=document.createElement('div');d.className=`progress-dot w-2 h-2 rounded-full transition-all ${i===currentIndex?'bg-gold active':'bg-gold/20'}`;d.onclick=()=>{currentIndex=i;isFlipped=false;renderCard();};d.style.cursor='pointer';dots.appendChild(d);});}
+
+function flipCard(){const inner=document.getElementById('cardInner');isFlipped=!isFlipped;inner.classList.toggle('flipped',isFlipped);}
+
+function nextCard(){currentIndex=(currentIndex+1)%allCards.length;isFlipped=false;renderCard();}
+
+function prevCard(){currentIndex=(currentIndex-1+allCards.length)%allCards.length;isFlipped=false;renderCard();}
+
+function applyConfig(config){const title=document.getElementById('mainTitle');title.textContent=config.main_title||defaultConfig.main_title;const font=config.font_family||defaultConfig.font_family;const baseSize=config.font_size||defaultConfig.font_size;title.style.fontFamily=`${font}, Amiri, serif`;title.style.fontSize=`${baseSize*1.8}px`;document.body.style.backgroundColor=config.background_color||defaultConfig.background_color;document.body.style.color=config.text_color||defaultConfig.text_color;document.querySelectorAll('.card-face').forEach(el=>{el.style.borderColor=(config.gold_color||defaultConfig.gold_color)+'33';});document.getElementById('cardFront').style.backgroundColor=config.surface_color||defaultConfig.surface_color;}
+
+renderCard();lucide.createIcons();
+
+window.elementSdk.init({defaultConfig,onConfigChange:async(config)=>{applyConfig(config);},mapToCapabilities:(config)=>({recolorables:[{get:()=>config.background_color||defaultConfig.background_color,set:(v)=>{config.background_color=v;window.elementSdk.setConfig({background_color:v});}},{get:()=>config.surface_color||defaultConfig.surface_color,set:(v)=>{config.surface_color=v;window.elementSdk.setConfig({surface_color:v});}},{get:()=>config.text_color||defaultConfig.text_color,set:(v)=>{config.text_color=v;window.elementSdk.setConfig({text_color:v});}},{get:()=>config.gold_color||defaultConfig.gold_color,set:(v)=>{config.gold_color=v;window.elementSdk.setConfig({gold_color:v});}},{get:()=>config.accent_color||defaultConfig.accent_color,set:(v)=>{config.accent_color=v;window.elementSdk.setConfig({accent_color:v});}}],borderables:[],fontEditable:{get:()=>config.font_family||defaultConfig.font_family,set:(v)=>{config.font_family=v;window.elementSdk.setConfig({font_family:v});}},fontSizeable:{get:()=>config.font_size||defaultConfig.font_size,set:(v)=>{config.font_size=v;window.elementSdk.setConfig({font_size:v});}}}),mapToEditPanelValues:(config)=>new Map([['main_title',config.main_title||defaultConfig.main_title]])});
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9e8da2afa30e97e0',t:'MTc3NTYxMzE3Ni4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
